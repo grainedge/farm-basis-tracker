@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — BasisPro</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="login-page">
+
+    <!-- LEFT BRAND PANEL -->
+    <div class="login-brand">
+      <div class="login-brand-icon">🌽</div>
+      <h2>BasisPro</h2>
+      <p>
+        The fastest way for grain farmers to track futures, log basis,
+        and archive cash price history across all their elevators.
+      </p>
+      <div class="login-brand-features">
+        <div class="login-feature">
+          <div class="login-feature-icon">📡</div>
+          <span>Live CBOT futures — corn, beans & wheat</span>
+        </div>
+        <div class="login-feature">
+          <div class="login-feature-icon">⚡</div>
+          <span>Log your elevator basis in under 10 seconds</span>
+        </div>
+        <div class="login-feature">
+          <div class="login-feature-icon">📊</div>
+          <span>Full history archive with CSV export</span>
+        </div>
+        <div class="login-feature">
+          <div class="login-feature-icon">🏢</div>
+          <span>Track multiple elevators simultaneously</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT FORM PANEL -->
+    <div class="login-form-panel">
+      <div class="login-form-container">
+
+        <div class="login-form-header">
+          <a href="index.html" class="back-link">← Back to home</a>
+          <h1>Welcome back</h1>
+          <p>Sign in to your BasisPro account</p>
+        </div>
+
+        <div class="login-card">
+          <div id="loginError" class="error-message">
+            Incorrect email or password. Please try again.
+          </div>
+
+          <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="login-form-fields">
+              <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input
+                  class="form-input"
+                  type="email"
+                  id="email"
+                  name="email"
+                  placeholder="you@yourfarm.com"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <div style="position:relative;">
+                  <input
+                    class="form-input"
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="••••••••"
+                    autocomplete="current-password"
+                    required
+                    style="padding-right:44px;"
+                  />
+                  <button
+                    type="button"
+                    onclick="togglePwd()"
+                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--gray-500);"
+                    id="pwdToggle"
+                    title="Show/hide password"
+                  >👁</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full" id="loginBtn" style="justify-content:center;">
+              Sign In to BasisPro
+            </button>
+          </form>
+
+          <div class="demo-creds">
+            <strong>🔑 Demo Credentials</strong>
+            <code>
+              Email:&nbsp;&nbsp;&nbsp;demo@farmbasis.com<br>
+              Password: harvest2026
+            </code>
+          </div>
+        </div>
+
+        <div class="login-footer-note">
+          Don't have an account?&nbsp;
+          <a href="#" onclick="showComingSoon(event)">Create one free →</a>
+        </div>
+
+        <div class="login-footer-note" style="margin-top:10px;">
+          <a href="#" onclick="showComingSoon(event)" style="color:var(--gray-500)">Forgot password?</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Coming Soon Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    // Pre-fill demo creds on click
+    document.querySelector('.demo-creds code').addEventListener('click', () => {
+      document.getElementById('email').value = 'demo@farmbasis.com';
+      document.getElementById('password').value = 'harvest2026';
+    });
+
+    function togglePwd() {
+      const p = document.getElementById('password');
+      const btn = document.getElementById('pwdToggle');
+      if (p.type === 'password') {
+        p.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        p.type = 'password';
+        btn.textContent = '👁';
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('loginBtn');
+      const errEl = document.getElementById('loginError');
+
+      btn.textContent = 'Signing in…';
+      btn.disabled = true;
+
+      // Simulate auth check
+      setTimeout(() => {
+        // Check stored users or demo creds
+        const users = JSON.parse(localStorage.getItem('bp_users') || '[]');
+        const demoUser = { email: 'demo@farmbasis.com', password: 'harvest2026', name: 'Demo Farmer', farm: 'Demo Farm' };
+        const allUsers = [demoUser, ...users];
+
+        const match = allUsers.find(u => u.email === email && u.password === password);
+
+        if (match) {
+          // Store session
+          localStorage.setItem('bp_session', JSON.stringify({
+            email: match.email,
+            name: match.name,
+            farm: match.farm || 'My Farm',
+            loginTime: Date.now()
+          }));
+          errEl.style.display = 'none';
+          btn.textContent = '✓ Signed in! Redirecting…';
+          btn.style.background = 'var(--green-medium)';
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 600);
+        } else {
+          errEl.style.display = 'block';
+          btn.textContent = 'Sign In to BasisPro';
+          btn.disabled = false;
+          btn.style.background = '';
+        }
+      }, 700);
+    }
+
+    function showComingSoon(e) {
+      e.preventDefault();
+      showToast('Account creation coming soon! Use the demo credentials to explore.', 'info');
+    }
+  </script>
+</body>
+</html>

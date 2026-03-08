@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — BasisPro</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== LIVE FUTURES TICKER ===== -->
+  <div class="ticker-wrapper">
+    <div class="ticker-label">⚡ CBOT Live</div>
+    <div class="ticker-track">
+      <div class="ticker-content" id="tickerContent">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="dashboard-header">
+    <div class="brand">
+      <div class="brand-icon" style="width:30px;height:30px;font-size:15px;">🌽</div>
+      <span class="brand-name" style="font-size:17px;">BasisPro</span>
+      <span class="brand-tagline" style="display:block;color:rgba(255,255,255,0.45);border-color:rgba(255,255,255,0.2);">Basis Tracker</span>
+    </div>
+    <div class="header-right">
+      <div class="last-update">
+        <div class="live-dot"></div>
+        <span id="lastUpdateText">Updating…</span>
+      </div>
+      <div class="user-pill" id="userPill">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span id="userName">Loading…</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="dashboard-content">
+
+    <!-- STATS ROW -->
+    <div class="stats-row" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-label">Today's Entries</div>
+        <div class="stat-value" id="statToday">0</div>
+        <div class="stat-sub">basis readings logged</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Elevators</div>
+        <div class="stat-value" id="statElevators">0</div>
+        <div class="stat-sub">tracked locations</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Corn Avg Basis</div>
+        <div class="stat-value" id="statCornBasis">—</div>
+        <div class="stat-sub">cents/bu, all elevators</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Bean Avg Basis</div>
+        <div class="stat-value" id="statBeanBasis">—</div>
+        <div class="stat-sub">cents/bu, all elevators</div>
+      </div>
+    </div>
+
+    <!-- MAIN GRID: Form + Futures -->
+    <div class="main-grid">
+
+      <!-- LEFT: BASIS ENTRY FORM -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📋 Log Basis Entry</span>
+            <span class="badge badge-green">Quick Entry</span>
+          </div>
+          <div class="card-body">
+            <form id="basisForm" onsubmit="submitBasis(event)">
+              <div class="form-grid" style="gap:14px;">
+
+                <!-- Elevator -->
+                <div class="form-group">
+                  <label class="form-label" for="elevator">Elevator / Location</label>
+                  <div style="display:flex;gap:8px;">
+                    <select class="form-select" id="elevator" name="elevator" style="flex:1;" required>
+                      <option value="">— Select elevator —</option>
+                    </select>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openAddElevatorModal()" title="Add new elevator">+ Add</button>
+                  </div>
+                </div>
+
+                <!-- Crop -->
+                <div class="form-group">
+                  <label class="form-label" for="crop">Crop</label>
+                  <select class="form-select" id="crop" name="crop" required onchange="updateContractOptions()">
+                    <option value="">— Select crop —</option>
+                    <option value="corn">🌽 Corn</option>
+                    <option value="soybeans">🌱 Soybeans</option>
+                    <option value="wheat_srw">🌾 SRW Wheat</option>
+                    <option value="wheat_hrw">🌾 HRW Wheat</option>
+                  </select>
+                </div>
+
+                <!-- Contract Month -->
+                <div class="form-group">
+                  <label class="form-label" for="contract">Contract Month</label>
+                  <select class="form-select" id="contract" name="contract" required onchange="updateCashPreview()">
+                    <option value="">— Select crop first —</option>
+                  </select>
+                </div>
+
+                <!-- Basis -->
+                <div class="form-group">
+                  <label class="form-label" for="basis">
+                    Basis
+                    <span class="text-muted text-small" style="font-weight:400;text-transform:none;letter-spacing:0;">(cents/bu — negative = under)</span>
+                  </label>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <input
+                      class="form-input basis-input"
+                      type="number"
+                      id="basis"
+                      name="basis"
+                      placeholder="-18"
+                      step="0.5"
+                      min="-200"
+                      max="200"
+                      required
+                      oninput="updateCashPreview()"
+                      style="flex:1;"
+                    />
+                    <span style="font-size:13px;color:var(--gray-500);white-space:nowrap;">¢/bu</span>
+                  </div>
+                  <div class="form-hint">Typical range: -100 to +50. Enter negative for "under".</div>
+                </div>
+
+                <!-- Cash Price Preview -->
+                <div class="cash-price-display" id="cashPreview">
+                  <span class="label">Implied Cash Price</span>
+                  <span class="value" id="cashPriceVal">—</span>
+                </div>
+
+                <!-- Notes -->
+                <div class="form-group">
+                  <label class="form-label" for="notes">Notes <span style="font-weight:400;text-transform:none;">(optional)</span></label>
+                  <textarea class="form-textarea" id="notes" name="notes" placeholder="e.g. HTA contract, board trade, special bid…" rows="2"></textarea>
+                </div>
+
+                <!-- Date override -->
+                <div class="form-group">
+                  <label class="form-label" for="entryDate">Date</label>
+                  <input class="form-input" type="date" id="entryDate" name="entryDate" required />
+                </div>
+
+              </div>
+
+              <div class="basis-submit-section" style="margin-top:18px;">
+                <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:12px;" id="submitBtn">
+                  Save Basis Entry
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: FUTURES PRICES -->
+      <div>
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <span class="card-title">📈 Current Futures</span>
+            <span class="badge badge-green" id="futuresBadge">
+              <span class="live-dot" style="width:5px;height:5px;"></span> Live
+            </span>
+          </div>
+          <div class="card-body" style="padding:16px;">
+            <div class="futures-grid" id="futuresGrid">
+              <!-- Populated by JS -->
+              <div style="text-align:center;padding:24px;color:var(--gray-500);">Loading futures…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUICK STATS FOR SELECTED CROP -->
+        <div class="card" id="selectedCropCard" style="display:none;">
+          <div class="card-header">
+            <span class="card-title" id="selectedCropTitle">Basis vs. Futures</span>
+          </div>
+          <div class="card-body" style="padding:16px;">
+            <div id="selectedCropStats" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- HISTORY TABLE -->
+    <div class="card history-card">
+      <div class="card-header">
+        <span class="card-title">📁 Basis History</span>
+        <div class="flex gap-2">
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()">↓ Export CSV</button>
+          <button class="btn btn-outline btn-sm" onclick="clearArchived()">Clear Archived</button>
+        </div>
+      </div>
+
+      <!-- Filter bar -->
+      <div style="padding:12px 20px;border-bottom:1px solid var(--gray-100);background:var(--gray-50);">
+        <div class="filter-bar">
+          <input class="form-input" type="text" id="filterElevator" placeholder="Search elevator…" oninput="renderTable()" style="max-width:180px;" />
+          <select class="form-select" id="filterCrop" onchange="renderTable()" style="max-width:160px;">
+            <option value="">All Crops</option>
+            <option value="corn">🌽 Corn</option>
+            <option value="soybeans">🌱 Soybeans</option>
+            <option value="wheat_srw">🌾 SRW Wheat</option>
+            <option value="wheat_hrw">🌾 HRW Wheat</option>
+          </select>
+          <select class="form-select" id="filterContract" onchange="renderTable()" style="max-width:160px;">
+            <option value="">All Contracts</option>
+          </select>
+          <select class="form-select" id="filterArchived" onchange="renderTable()" style="max-width:160px;">
+            <option value="active">Active Only</option>
+            <option value="all">All Entries</option>
+            <option value="archived">Archived Only</option>
+          </select>
+          <span id="entryCount" style="font-size:13px;color:var(--gray-500);margin-left:auto;"></span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="table-wrap">
+          <table class="data-table" id="historyTable">
+            <thead>
+              <tr>
+                <th onclick="sortTable('date')">Date</th>
+                <th onclick="sortTable('elevator')">Elevator</th>
+                <th onclick="sortTable('crop')">Crop</th>
+                <th onclick="sortTable('contract')">Contract</th>
+                <th onclick="sortTable('futures')">Futures</th>
+                <th onclick="sortTable('basis')">Basis</th>
+                <th onclick="sortTable('cash')">Cash Price</th>
+                <th>Notes</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+          <div id="emptyHistory" class="empty-state hidden">
+            <div class="empty-icon">📋</div>
+            <h3>No entries yet</h3>
+            <p>Log your first basis entry using the form on the left. Your history will appear here.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===== ADD ELEVATOR MODAL ===== -->
+  <div class="modal-overlay" id="elevatorModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">🏢 Add Elevator</span>
+        <button class="modal-close" onclick="closeModal('elevatorModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid" style="gap:14px;">
+          <div class="form-group">
+            <label class="form-label">Elevator Name</label>
+            <input class="form-input" type="text" id="newElevatorName" placeholder="e.g. Cargill – Decatur" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location / City</label>
+            <input class="form-input" type="text" id="newElevatorLocation" placeholder="e.g. Decatur, IL" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone (optional)</label>
+            <input class="form-input" type="tel" id="newElevatorPhone" placeholder="555-123-4567" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('elevatorModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveElevator()">Save Elevator</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DELETE CONFIRM MODAL ===== -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Delete Entry?</span>
+        <button class="modal-close" onclick="closeModal('deleteModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-light);">This will permanently remove this basis entry. This cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('deleteModal')">Cancel</button>
+        <button class="btn btn-primary" style="background:var(--red);border-color:var(--red);" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    // Auth guard
+    const session = JSON.parse(localStorage.getItem('bp_session') || 'null');
+    if (!session) {
+      window.location.href = 'login.html';
+    } else {
+      // Set user info
+      document.getElementById('userName').textContent = session.name || session.email;
+      const initials = (session.name || session.email || '??')
+        .split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+      document.getElementById('userAvatar').textContent = initials;
+    }
+
+    // ---- STATE ----
+    let sortField = 'date';
+    let sortAsc   = false;
+    let pendingDeleteId = null;
+
+    // ---- INIT ----
+    document.addEventListener('DOMContentLoaded', () => {
+      setDefaultDate();
+      initTicker('tickerContent');
+      startFuturesUpdater();
+      renderFuturesCards();
+      populateElevatorDropdown();
+      populateContractFilter();
+      renderTable();
+      updateStats();
+    });
+
+    // ---- DATE ----
+    function setDefaultDate() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('entryDate').value = today;
+    }
+
+    // ---- FUTURES DISPLAY ----
+    function renderFuturesCards() {
+      const grid = document.getElementById('futuresGrid');
+      const futures = getFutures();
+      const keys = Object.keys(futures);
+
+      grid.innerHTML = keys.map(key => {
+        const f = futures[key];
+        const sign = f.change >= 0 ? '+' : '';
+        const dir  = f.change > 0 ? 'up' : f.change < 0 ? 'down' : 'flat';
+        const arrow = f.change > 0 ? '▲' : f.change < 0 ? '▼' : '▸';
+        const icons = { corn: '🌽', soybeans: '🌱', wheat_srw: '🌾', wheat_hrw: '🌾' };
+        const cropKey = key.replace(/_\w+/, '').replace('soybeans','soybeans');
+
+        return `
+          <div class="futures-card">
+            <div class="futures-crop">
+              <div class="futures-icon ${key.split('_')[0]}">
+                ${icons[key] || '🌾'}
+              </div>
+              <div>
+                <div class="futures-name">${f.name}</div>
+                <div class="futures-contract">${f.symbol}</div>
+              </div>
+            </div>
+            <div class="futures-price-block">
+              <div class="futures-price" id="fp_${key}">$${f.price.toFixed(4)}</div>
+              <div class="futures-change ${dir}" id="fc_${key}">
+                ${arrow} ${sign}${f.change.toFixed(4)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function startFuturesUpdater() {
+      function update() {
+        simulateFuturesTick();
+        renderFuturesCards();
+        updateCashPreview();
+        updateTickerContent();
+        const now = new Date();
+        document.getElementById('lastUpdateText').textContent =
+          'Updated ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+      }
+      update(); // immediate
+      setInterval(update, 15000); // every 15s
+    }
+
+    // ---- CONTRACT OPTIONS ----
+    function updateContractOptions() {
+      const crop = document.getElementById('crop').value;
+      const sel  = document.getElementById('contract');
+      sel.innerHTML = '<option value="">— Select contract —</option>';
+
+      if (!crop) return;
+
+      const contracts = getContractsForCrop(crop);
+      contracts.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.key;
+        opt.textContent = c.label;
+        sel.appendChild(opt);
+      });
+
+      // Auto-select first
+      if (contracts.length) sel.value = contracts[0].key;
+
+      updateCashPreview();
+      updateSelectedCropCard();
+    }
+
+    function updateCashPreview() {
+      const crop     = document.getElementById('crop').value;
+      const contract = document.getElementById('contract').value;
+      const basisVal = parseFloat(document.getElementById('basis').value);
+      const preview  = document.getElementById('cashPriceVal');
+
+      if (!crop || !contract || isNaN(basisVal)) {
+        preview.textContent = '—';
+        return;
+      }
+
+      const futures = getFutures();
+      const futurePrice = futures[contract]?.price ?? (futures[crop]?.price ?? null);
+
+      if (!futurePrice) { preview.textContent = '—'; return; }
+
+      const cash = futurePrice + (basisVal / 100);
+      preview.textContent = `$${cash.toFixed(4)}/bu`;
+      preview.style.color = cash < futurePrice ? 'var(--red)' : 'var(--green-medium)';
+    }
+
+    function updateSelectedCropCard() {
+      const crop = document.getElementById('crop').value;
+      const card  = document.getElementById('selectedCropCard');
+      if (!crop) { card.style.display = 'none'; return; }
+
+      card.style.display = 'block';
+      const cropNames = {
+        corn: '🌽 Corn', soybeans: '🌱 Soybeans',
+        wheat_srw: '🌾 SRW Wheat', wheat_hrw: '🌾 HRW Wheat'
+      };
+      document.getElementById('selectedCropTitle').textContent = cropNames[crop] + ' — Recent Basis';
+
+      const entries = getBasisEntries().filter(e => e.crop === crop && !e.archived);
+      const stats   = document.getElementById('selectedCropStats');
+
+      if (!entries.length) {
+        stats.innerHTML = `<div style="grid-column:1/-1;color:var(--gray-500);font-size:13px;text-align:center;padding:12px;">No entries for this crop yet.</div>`;
+        return;
+      }
+
+      const bases = entries.map(e => e.basis);
+      const avg   = (bases.reduce((a,b)=>a+b,0)/bases.length).toFixed(1);
+      const best  = Math.max(...bases);
+      const worst = Math.min(...bases);
+      const last  = entries.sort((a,b)=>b.timestamp-a.timestamp)[0];
+
+      stats.innerHTML = `
+        <div class="stat-card" style="padding:14px;">
+          <div class="stat-label">Avg Basis</div>
+          <div class="stat-value" style="font-size:20px;${avg<0?'color:var(--red)':'color:var(--green-medium)'}">${avg}¢</div>
+        </div>
+        <div class="stat-card" style="padding:14px;">
+          <div class="stat-label">Best Basis</div>
+          <div class="stat-value" style="font-size:20px;${best>=0?'color:var(--green-medium)':'color:var(--red)'}">${best>=0?'+':''}${best}¢</div>
+        </div>
+        <div class="stat-card" style="padding:14px;">
+          <div class="stat-label">Worst Basis</div>
+          <div class="stat-value" style="font-size:20px;color:var(--red);">${worst}¢</div>
+        </div>
+        <div class="stat-card" style="padding:14px;">
+          <div class="stat-label">Last Entry</div>
+          <div class="stat-value" style="font-size:20px;${last.basis<0?'color:var(--red)':'color:var(--green-medium)'}">${last.basis>=0?'+':''}${last.basis}¢</div>
+          <div class="stat-sub">${last.elevator}</div>
+        </div>
+      `;
+    }
+
+    // ---- ELEVATOR MANAGEMENT ----
+    function populateElevatorDropdown() {
+      const elevators = getElevators();
+      const sel = document.getElementById('elevator');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">— Select elevator —</option>';
+      elevators.forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e.name;
+        opt.textContent = e.name + (e.location ? ` (${e.location})` : '');
+        sel.appendChild(opt);
+      });
+      if (current) sel.value = current;
+    }
+
+    function openAddElevatorModal() {
+      document.getElementById('newElevatorName').value = '';
+      document.getElementById('newElevatorLocation').value = '';
+      document.getElementById('newElevatorPhone').value = '';
+      openModal('elevatorModal');
+    }
+
+    function saveElevator() {
+      const name = document.getElementById('newElevatorName').value.trim();
+      const location = document.getElementById('newElevatorLocation').value.trim();
+      const phone = document.getElementById('newElevatorPhone').value.trim();
+
+      if (!name) { showToast('Please enter an elevator name.', 'error'); return; }
+
+      const elevators = getElevators();
+      if (elevators.find(e => e.name.toLowerCase() === name.toLowerCase())) {
+        showToast('An elevator with that name already exists.', 'error'); return;
+      }
+
+      elevators.push({ name, location, phone, addedAt: Date.now() });
+      saveElevators(elevators);
+      populateElevatorDropdown();
+      document.getElementById('elevator').value = name;
+      closeModal('elevatorModal');
+      showToast(`Elevator "${name}" added!`, 'success');
+      updateStats();
+    }
+
+    // ---- FORM SUBMIT ----
+    function submitBasis(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+
+      const elevator = document.getElementById('elevator').value;
+      const crop     = document.getElementById('crop').value;
+      const contract = document.getElementById('contract').value;
+      const basisVal = parseFloat(document.getElementById('basis').value);
+      const notes    = document.getElementById('notes').value.trim();
+      const date     = document.getElementById('entryDate').value;
+
+      if (!elevator || !crop || !contract || isNaN(basisVal)) {
+        showToast('Please fill in all required fields.', 'error'); return;
+      }
+
+      const futures = getFutures();
+      const futurePrice = futures[contract]?.price ?? futures[crop]?.price ?? null;
+      const cash = futurePrice ? futurePrice + (basisVal / 100) : null;
+
+      const entry = {
+        id: Date.now(),
+        timestamp: Date.now(),
+        date,
+        elevator,
+        crop,
+        contract,
+        futures: futurePrice,
+        basis: basisVal,
+        cash,
+        notes,
+        archived: false
+      };
+
+      const entries = getBasisEntries();
+      entries.unshift(entry);
+      saveBasisEntries(entries);
+
+      btn.textContent = '✓ Saved!';
+      btn.style.background = 'var(--green-medium)';
+      setTimeout(() => {
+        btn.textContent = 'Save Basis Entry';
+        btn.style.background = '';
+      }, 1500);
+
+      showToast(`Basis of ${basisVal >= 0 ? '+' : ''}${basisVal}¢ saved for ${elevator}!`, 'success');
+      populateContractFilter();
+      renderTable();
+      updateStats();
+      updateSelectedCropCard();
+
+      // Reset basis + notes
+      document.getElementById('basis').value = '';
+      document.getElementById('notes').value = '';
+      document.getElementById('cashPriceVal').textContent = '—';
+    }
+
+    // ---- TABLE RENDERING ----
+    function renderTable() {
+      const filterElev     = document.getElementById('filterElevator').value.toLowerCase();
+      const filterCrop     = document.getElementById('filterCrop').value;
+      const filterContract = document.getElementById('filterContract').value;
+      const filterArchived = document.getElementById('filterArchived').value;
+
+      let entries = getBasisEntries();
+
+      // Filter
+      if (filterElev)     entries = entries.filter(e => e.elevator.toLowerCase().includes(filterElev));
+      if (filterCrop)     entries = entries.filter(e => e.crop === filterCrop);
+      if (filterContract) entries = entries.filter(e => e.contract === filterContract);
+      if (filterArchived === 'active')   entries = entries.filter(e => !e.archived);
+      if (filterArchived === 'archived') entries = entries.filter(e => e.archived);
+
+      // Sort
+      entries.sort((a, b) => {
+        let av = a[sortField], bv = b[sortField];
+        if (sortField === 'date') { av = a.timestamp; bv = b.timestamp; }
+        if (typeof av === 'string') av = av.toLowerCase();
+        if (typeof bv === 'string') bv = bv.toLowerCase();
+        return sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
+      });
+
+      const tbody  = document.getElementById('historyBody');
+      const empty  = document.getElementById('emptyHistory');
+      const count  = document.getElementById('entryCount');
+
+      count.textContent = `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`;
+
+      if (!entries.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+
+      const cropLabels = {
+        corn: '🌽 Corn', soybeans: '🌱 Soybeans',
+        wheat_srw: '🌾 SRW Wheat', wheat_hrw: '🌾 HRW Wheat'
+      };
+
+      const contractLabels = getAllContractLabels();
+
+      tbody.innerHTML = entries.map(e => {
+        const basisClass = e.basis < 0 ? 'negative' : e.basis > 0 ? 'positive' : 'zero';
+        const basisStr   = (e.basis >= 0 ? '+' : '') + e.basis + '¢';
+        const cashStr    = e.cash ? `$${e.cash.toFixed(4)}` : '—';
+        const futStr     = e.futures ? `$${e.futures.toFixed(4)}` : '—';
+        const archClass  = e.archived ? 'archived-row' : '';
+        const archBadge  = e.archived
+          ? `<span class="badge badge-gray">Archived</span>`
+          : `<span class="badge badge-green">Active</span>`;
+        const dateDisp   = e.date || new Date(e.timestamp).toLocaleDateString();
+        const contractLabel = contractLabels[e.contract] || e.contract;
+
+        return `
+          <tr class="${archClass}">
+            <td style="white-space:nowrap;color:var(--text-light);">
+              <span style="font-weight:600;">${dateDisp}</span>
+            </td>
+            <td style="font-weight:600;">${e.elevator}</td>
+            <td>${cropLabels[e.crop] || e.crop}</td>
+            <td style="white-space:nowrap;font-size:12px;color:var(--gray-700);">${contractLabel}</td>
+            <td style="font-family:monospace;font-size:13px;">${futStr}</td>
+            <td>
+              <span class="basis-value ${basisClass}">${basisStr}</span>
+            </td>
+            <td style="font-family:monospace;font-size:13px;font-weight:600;">${cashStr}</td>
+            <td style="font-size:12px;color:var(--text-light);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${e.notes || ''}">${e.notes || '—'}</td>
+            <td>${archBadge}</td>
+            <td>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <button class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11px;" onclick="toggleArchive(${e.id})" title="${e.archived ? 'Restore' : 'Archive'}">
+                  ${e.archived ? '↩ Restore' : '📦 Archive'}
+                </button>
+                <button class="btn btn-danger" onclick="promptDelete(${e.id})" title="Delete">✕</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ---- SORT ----
+    function sortTable(field) {
+      if (sortField === field) {
+        sortAsc = !sortAsc;
+      } else {
+        sortField = field;
+        sortAsc = field !== 'date'; // dates default desc
+      }
+
+      // Update header classes
+      document.querySelectorAll('.data-table th').forEach(th => {
+        th.classList.remove('sorted-asc', 'sorted-desc');
+      });
+
+      const fields = ['date','elevator','crop','contract','futures','basis','cash'];
+      const idx = fields.indexOf(field);
+      if (idx >= 0) {
+        const th = document.querySelectorAll('.data-table th')[idx];
+        th?.classList.add(sortAsc ? 'sorted-asc' : 'sorted-desc');
+      }
+
+      renderTable();
+    }
+
+    // ---- ARCHIVE ----
+    function toggleArchive(id) {
+      const entries = getBasisEntries();
+      const entry = entries.find(e => e.id === id);
+      if (!entry) return;
+      entry.archived = !entry.archived;
+      saveBasisEntries(entries);
+      renderTable();
+      showToast(entry.archived ? 'Entry archived.' : 'Entry restored.', 'success');
+      updateStats();
+    }
+
+    function clearArchived() {
+      const entries = getBasisEntries().filter(e => !e.archived);
+      saveBasisEntries(entries);
+      renderTable();
+      showToast('Archived entries cleared.', 'success');
+      updateStats();
+    }
+
+    // ---- DELETE ----
+    function promptDelete(id) {
+      pendingDeleteId = id;
+      openModal('deleteModal');
+    }
+
+    function confirmDelete() {
+      if (!pendingDeleteId) return;
+      const entries = getBasisEntries().filter(e => e.id !== pendingDeleteId);
+      saveBasisEntries(entries);
+      pendingDeleteId = null;
+      closeModal('deleteModal');
+      renderTable();
+      updateStats();
+      showToast('Entry deleted.', 'success');
+    }
+
+    // ---- STATS ----
+    function updateStats() {
+      const entries  = getBasisEntries();
+      const today    = new Date().toISOString().split('T')[0];
+      const todayCount = entries.filter(e => e.date === today && !e.archived).length;
+      const elevs    = [...new Set(entries.filter(e=>!e.archived).map(e => e.elevator))].length;
+
+      const cornEntries = entries.filter(e => e.crop === 'corn' && !e.archived);
+      const beanEntries = entries.filter(e => e.crop === 'soybeans' && !e.archived);
+
+      const avgCorn = cornEntries.length
+        ? (cornEntries.reduce((a,b) => a + b.basis, 0) / cornEntries.length).toFixed(1) + '¢'
+        : '—';
+      const avgBean = beanEntries.length
+        ? (beanEntries.reduce((a,b) => a + b.basis, 0) / beanEntries.length).toFixed(1) + '¢'
+        : '—';
+
+      document.getElementById('statToday').textContent    = todayCount;
+      document.getElementById('statElevators').textContent = elevs;
+      document.getElementById('statCornBasis').textContent = avgCorn;
+      document.getElementById('statBeanBasis').textContent = avgBean;
+
+      if (avgCorn !== '—') {
+        const v = parseFloat(avgCorn);
+        document.getElementById('statCornBasis').style.color = v < 0 ? 'var(--red)' : 'var(--green-medium)';
+      }
+      if (avgBean !== '—') {
+        const v = parseFloat(avgBean);
+        document.getElementById('statBeanBasis').style.color = v < 0 ? 'var(--red)' : 'var(--green-medium)';
+      }
+    }
+
+    // ---- CONTRACT FILTER POPULATE ----
+    function populateContractFilter() {
+      const sel = document.getElementById('filterContract');
+      const current = sel.value;
+      const all = getAllContractLabels();
+      sel.innerHTML = '<option value="">All Contracts</option>';
+      Object.entries(all).forEach(([key, label]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = label;
+        sel.appendChild(opt);
+      });
+      if (current) sel.value = current;
+    }
+
+    // ---- EXPORT CSV ----
+    function exportCSV() {
+      const entries = getBasisEntries();
+      if (!entries.length) { showToast('No entries to export.', 'info'); return; }
+
+      const headers = ['Date','Elevator','Crop','Contract','Futures Price','Basis (cents)','Cash Price','Notes','Archived'];
+      const rows = entries.map(e => [
+        e.date || new Date(e.timestamp).toLocaleDateString(),
+        `"${e.elevator}"`,
+        e.crop,
+        e.contract,
+        e.futures ? e.futures.toFixed(4) : '',
+        e.basis,
+        e.cash ? e.cash.toFixed(4) : '',
+        `"${(e.notes || '').replace(/"/g,'""')}"`,
+        e.archived ? 'Yes' : 'No'
+      ]);
+
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url  = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `basis-history-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!', 'success');
+    }
+
+    // ---- LOGOUT ----
+    function logout() {
+      localStorage.removeItem('bp_session');
+      window.location.href = 'login.html';
+    }
+
+    // ---- MODALS ----
+    function openModal(id)  { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // Close on backdrop click
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) closeModal(overlay.id);
+      });
+    });
+  </script>
+</body>
+</html>

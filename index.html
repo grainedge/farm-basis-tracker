@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BasisPro — Farm Basis Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .nav-landing {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      height: 56px;
+      background: var(--green-primary);
+      border-bottom: 1px solid #0A2448;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      box-shadow: 0 2px 8px rgba(9,28,56,0.3);
+    }
+    .nav-landing .nav-brand { color: var(--white); }
+    .nav-landing .brand-name { color: var(--white); }
+    .nav-landing .nav-links a { color: rgba(255,255,255,0.75); }
+    .nav-landing .nav-links a:hover { color: var(--white); }
+    /* Ticker on landing uses same animation */
+    .ticker-wrapper { top: 0; }
+    .nav-landing { top: 38px; }
+    /* Push hero below both bars */
+    .hero { margin-top: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- LIVE FUTURES TICKER -->
+  <div class="ticker-wrapper" id="landingTicker">
+    <div class="ticker-label">⚡ Live Futures</div>
+    <div class="ticker-track">
+      <div class="ticker-content" id="tickerContent">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav class="nav-landing">
+    <a href="index.html" class="nav-brand" style="text-decoration:none">
+      <div class="brand-icon">🌽</div>
+      <span class="brand-name">BasisPro</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features" style="text-decoration:none;color:var(--text-light);font-size:14px;font-weight:500">Features</a>
+      <a href="#how-it-works" style="text-decoration:none;color:var(--text-light);font-size:14px;font-weight:500">How It Works</a>
+      <a href="login.html" class="btn btn-primary">Sign In →</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <div class="hero-eyebrow">
+          <span>🌾</span> Built for Grain Farmers
+        </div>
+        <h1>Track Your<br><span class="highlight">Farm Basis</span><br>Like a Pro</h1>
+        <p class="hero-sub">
+          Real-time CBOT futures, easy basis entry for every elevator,
+          and a full archive of your cash price history — all in one clean dashboard.
+        </p>
+        <div class="hero-cta">
+          <a href="login.html" class="btn btn-primary btn-lg">Get Started Free</a>
+          <a href="#features" class="btn btn-outline btn-lg">See Features</a>
+        </div>
+      </div>
+
+      <!-- DASHBOARD PREVIEW -->
+      <div class="hero-visual">
+        <div class="dashboard-preview">
+          <div class="preview-ticker">
+            <div class="preview-ticker-item">
+              <span class="sym">🌽 ZCK26</span>
+              <span class="px">$4.7525</span>
+              <span class="chg">▲ +0.01</span>
+            </div>
+            <div class="preview-ticker-item">
+              <span class="sym">🌱 ZSX26</span>
+              <span class="px">$10.3475</span>
+              <span class="chgd">▼ -0.03</span>
+            </div>
+            <div class="preview-ticker-item">
+              <span class="sym">🌾 ZWZ26</span>
+              <span class="px">$5.8225</span>
+              <span class="chg">▲ +0.02</span>
+            </div>
+          </div>
+          <div class="preview-body">
+            <div class="preview-card">
+              <div class="preview-card-label">Corn Basis</div>
+              <div class="preview-card-value neg">−18¢</div>
+            </div>
+            <div class="preview-card">
+              <div class="preview-card-label">Bean Basis</div>
+              <div class="preview-card-value neg">−22¢</div>
+            </div>
+            <div class="preview-card">
+              <div class="preview-card-label">Wheat Basis</div>
+              <div class="preview-card-value neg">−30¢</div>
+            </div>
+            <div class="preview-card">
+              <div class="preview-card-label">Cash Price</div>
+              <div class="preview-card-value pos">$4.5725</div>
+            </div>
+            <div class="preview-row">
+              <div class="col"><div class="h">Elevator</div><div class="v">Cargill</div></div>
+              <div class="col"><div class="h">Crop</div><div class="v">Corn</div></div>
+              <div class="col"><div class="h">Contract</div><div class="v">Dec '26</div></div>
+              <div class="col"><div class="h">Basis</div><div class="v" style="color:var(--red)">-18¢</div></div>
+            </div>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:-20px;right:-20px;width:80px;height:80px;background:var(--gold-light);border-radius:50%;opacity:0.3;filter:blur(20px);pointer-events:none;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" style="background:var(--cream);padding:80px 0;border-top:1px solid var(--gray-200);">
+    <div class="section">
+      <div class="section-eyebrow">Why BasisPro</div>
+      <h2 class="section-title">Everything you need<br>to track the basis</h2>
+      <p class="section-sub">
+        Stop tracking basis in spreadsheets. BasisPro pulls live futures prices
+        and lets you log your elevator's basis in seconds.
+      </p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📡</div>
+          <h3 class="feature-title">Live Futures Prices</h3>
+          <p class="feature-desc">
+            Corn, soybeans, and wheat futures from the CBOT update in real time across
+            multiple contract months — right in the scrolling banner.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📋</div>
+          <h3 class="feature-title">Quick Basis Entry</h3>
+          <p class="feature-desc">
+            Log your elevator's basis in under 10 seconds. Select crop, contract month,
+            and enter the basis. Cash price is calculated automatically.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <h3 class="feature-title">Historical Archive</h3>
+          <p class="feature-desc">
+            Every basis entry is timestamped and stored. Filter by crop, elevator, or
+            date range. Export your history to CSV anytime.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🏢</div>
+          <h3 class="feature-title">Multiple Elevators</h3>
+          <p class="feature-desc">
+            Track basis at multiple elevators simultaneously. Compare offerings
+            side-by-side to find the best cash price in your area.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📱</div>
+          <h3 class="feature-title">Works Anywhere</h3>
+          <p class="feature-desc">
+            Use BasisPro from your phone, tablet, or desktop. Log basis from
+            the field or the office — it syncs automatically.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔒</div>
+          <h3 class="feature-title">Your Data, Private</h3>
+          <p class="feature-desc">
+            Your basis history is private to your account. We never sell or
+            share your marketing data with third parties.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" style="padding:80px 0;background:var(--white);border-top:1px solid var(--gray-200);">
+    <div class="section">
+      <div class="section-eyebrow">How It Works</div>
+      <h2 class="section-title">Three steps to better<br>grain marketing</h2>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:32px;margin-top:16px;">
+        <div style="text-align:center;padding:32px 24px;">
+          <div style="width:52px;height:52px;background:var(--green-primary);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--white);margin:0 auto 20px;font-family:'SF Mono','Fira Code',monospace;">1</div>
+          <h3 style="font-size:18px;font-weight:700;margin-bottom:10px;">Check Futures</h3>
+          <p style="color:var(--text-light);font-size:14px;line-height:1.7;">
+            The live ticker at the top shows current CBOT prices for corn, beans,
+            and wheat across all nearby contract months.
+          </p>
+        </div>
+        <div style="text-align:center;padding:32px 24px;">
+          <div style="width:56px;height:56px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:var(--white);margin:0 auto 20px;">2</div>
+          <h3 style="font-size:18px;font-weight:700;margin-bottom:10px;">Enter Your Basis</h3>
+          <p style="color:var(--text-light);font-size:14px;line-height:1.7;">
+            Call the elevator, get the basis offer, and type it in.
+            BasisPro calculates your implied cash price instantly.
+          </p>
+        </div>
+        <div style="text-align:center;padding:32px 24px;">
+          <div style="width:56px;height:56px;background:var(--sky);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:var(--white);margin:0 auto 20px;">3</div>
+          <h3 style="font-size:18px;font-weight:700;margin-bottom:10px;">Track & Compare</h3>
+          <p style="color:var(--text-light);font-size:14px;line-height:1.7;">
+            Your history builds automatically. See trends, compare elevators,
+            and export to CSV for tax records or your lender.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA BANNER -->
+  <div class="cta-banner">
+    <h2>Ready to track smarter?</h2>
+    <p>Join farmers who've stopped guessing and started tracking.</p>
+    <a href="login.html" class="btn btn-gold">Start Tracking Today →</a>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>
+      <strong>BasisPro</strong> &mdash; Farm Basis Tracker &nbsp;|&nbsp;
+      <a href="login.html">Sign In</a> &nbsp;|&nbsp;
+      Futures prices are simulated for demo purposes. Not financial advice.
+    </p>
+    <p style="margin-top:8px;font-size:11px;opacity:0.6;">
+      © 2026 BasisPro. Built for grain farmers.
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    // Initialize ticker on landing page
+    document.addEventListener('DOMContentLoaded', () => {
+      initTicker('tickerContent');
+    });
+  </script>
+</body>
+</html>
